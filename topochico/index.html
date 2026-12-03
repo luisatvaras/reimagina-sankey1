@@ -137,6 +137,7 @@ select { width: 100%; font: 500 14px var(--font); border: 1px solid #000; backgr
   --panel-w: 320px; --ctx-w: 390px; --barra-h: 84px; --pad: 28px; --marco: 2px;
   --sombra-1: 3px 3px 0 var(--ink); --sombra-2: 5px 5px 0 var(--ink);
   --sintesis-tam: 16px;
+  --frases-tam: 18px;                          /* las dos frases simples bajo el número */
   --ind-tam: 27px;                             /* nombre del indicador en el panel de insights */
   --veces-tam: 138px;                          /* número de «veces» (antes 46 px: el triple) */                        /* texto de síntesis de la tarjeta («En Análisis, el 20 % …») */
   --insights-aire: 18px;                       /* separación del panel de insights con los bordes del mapa */
@@ -145,7 +146,7 @@ select { width: 100%; font: 500 14px var(--font); border: 1px solid #000; backgr
 html, body { color: var(--ink); background: var(--canvas); }
 .app { grid-template-rows: var(--barra-h) minmax(0, 1fr); }
 /* Barra superior: blanca translúcida, cajas con borde y sombra dura */
-.barra { background: rgba(255, 255, 255, .82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--ink);
+.barra { background: #fff; color: var(--ink);   /* barra superior blanca (Luisa, 2-dic) */
   border-bottom: var(--marco) solid var(--ink); padding: 0 24px; gap: 18px; position: relative; z-index: 5; }
 .barra .marca { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border: 1px solid var(--ink); background: var(--paper);
   font-family: var(--font); font-size: 17px; letter-spacing: -.01em; opacity: 1; }
@@ -340,6 +341,9 @@ body.sin-tema .ley-mapa { display: none; }
 body.sin-hov aside.ctx .hov { display: none !important; }
 /* Solo el mapa (lo usa la presentación): sin panel de insights ni panel de abajo */
 body.solo-mapa aside.ctx, body.solo-mapa .abajo { display: none !important; }
+aside.ctx #ctx-pctl { display: none !important; }   /* el percentil va en la segunda frase de la tarjeta */
+aside.ctx .grande .t { font-size: var(--frases-tam); line-height: 1.28; display: flex; flex-direction: column; gap: 9px; }
+aside.ctx .grande .t .f2 { color: var(--ink); }
 .ctx-ref-fija { font-family: var(--mono); font-size: 11px; letter-spacing: .04em; color: var(--muted); margin-top: 10px; }
 @media (max-width: 1000px) {
   .app { grid-template-rows: var(--barra-h) 60vh auto auto auto; }
@@ -572,6 +576,31 @@ const CTX_CONDICION = {
   auto: "tienen automóvil", bici: "tienen bicicleta", moto: "tienen motocicleta", pc: "tienen computadora", inter: "tienen internet", celu: "tienen celular",
 };
 const CTX_SEXO_FRASE = { "niñez": { f: "y es niña", m: "y es niño" }, "general": { f: "y es mujer", m: "y es hombre" } };
+// ── Frases simples de la tarjeta (Luisa, 2-dic): «En Análisis, 20 de cada 100 personas tienen 60 años o más; en el resto de la
+//    metrópoli, 11.» + «Aun así, 3 de cada 4 personas de la metrópoli viven en zonas …». Plural de cada condición:
+const CTX_CONDICION_PL = {
+  muj: "son mujeres", hom: "son hombres", muj15_49: "tienen de 15 a 49 años",
+  p0_2: "tienen de 0 a 2 años", p3_5: "tienen de 3 a 5 años", p6_11: "tienen de 6 a 11 años", p0_11: "tienen de 0 a 11 años",
+  p0_14: "tienen de 0 a 14 años", p12_14: "tienen de 12 a 14 años", p15_17: "tienen de 15 a 17 años", p12_17: "tienen de 12 a 17 años",
+  p18_24: "tienen de 18 a 24 años", p25_59: "tienen de 25 a 59 años", p15_64: "tienen de 15 a 64 años",
+  p60: "tienen 60 años o más", p65: "tienen 65 años o más",
+  nac_otra: "nacieron en otro estado", res_otra: "vivían en otro estado en 2015",
+  hli: "hablan una lengua indígena", afro: "se reconocen afromexicanas o afrodescendientes",
+  disc: "tienen alguna discapacidad", limi: "tienen alguna limitación",
+  sin_esc: "no tienen escolaridad", posbas: "tienen educación posbásica (prepa o más)", noasiste: "no van a la escuela",
+  pea: "son económicamente activas", desoc: "están desocupadas",
+  sinss: "no tienen afiliación a servicios de salud", imss: "están afiliadas al IMSS",
+  casad: "están casadas o en unión libre", sinrel: "no tienen religión",
+  ahi: "viven en manzanas dentro de un asentamiento irregular",
+};
+const CTX_SEXO_PL = { "niñez": { f: "y son niñas", m: "y son niños" }, "general": { f: "y son mujeres", m: "y son hombres" } };
+const CTX_SUJETO = {   // base del indicador → quiénes se cuentan («de cada 100 …»)
+  "la población": "personas", "las viviendas habitadas": "viviendas", "las viviendas particulares": "viviendas", "los hogares": "hogares",
+  "las mujeres": "mujeres", "la población de 15 años y más": "personas de 15 años y más", "la población de 18 años y más": "personas de 18 años y más",
+  "la población de 12 años y más": "personas de 12 años y más", "la población de 3 años y más": "personas de 3 años y más",
+  "la población de 5 años y más": "personas de 5 años y más", "las niñas y niños de 6 a 11": "niñas y niños de 6 a 11 años",
+  "la población económicamente activa": "personas económicamente activas", "la población de 15 a 64": "personas de 15 a 64 años",
+};
 /* ── ── */
 // zn = la zona más chica en que cae cada manzana o AGEB (0 fuera · 1 Análisis · 2 Evaluación · 3 Core); con el velo,
 // queda nítido lo que tenga zn ≥ el nivel de la zona elegida
@@ -1192,6 +1221,50 @@ function ajustarVeces() {
   let fs = parseFloat(getComputedStyle(n).fontSize);
   for (let i = 0; i < 40 && n.scrollWidth > n.clientWidth + 1 && fs > 36; i++) { fs -= 4; n.style.fontSize = fs + "px"; }
 }
+// «X de cada 10» en palabras: 1 de cada 4, la mitad, 3 de cada 4… o N de cada 10
+function deCada(pc) {
+  if (pc == null) return null;
+  if (Math.abs(pc - 25) <= 2) return "1 de cada 4";
+  if (Math.abs(pc - 50) <= 2) return "la mitad";
+  if (Math.abs(pc - 75) <= 2) return "3 de cada 4";
+  const n = Math.round(pc / 10);
+  return n <= 0 ? "menos de 1 de cada 10" : n >= 10 ? "casi todas" : `${n} de cada 10`;
+}
+function frasesSimples(a, b, r) {
+  const u = actual.unidad, z = esc(ctxZona), resto = "en el resto de la metrópoli";
+  const n100 = v => v.toLocaleString("es-MX", { maximumFractionDigits: v < 10 ? 1 : 0 });
+  // 1. La comparación
+  let f1;
+  const k = actual.base || actual.clave, sujeto = CTX_SUJETO[actual.base_nombre] || "personas";
+  if (u === "%" && CTX_CONDICION_PL[k]) {
+    const sx = actual.base ? ` ${CTX_SEXO_PL[base.sexo][sexo]}` : "";
+    f1 = `En <b>${z}</b>, <b>${n100(a)} de cada 100</b> ${esc(sujeto)} ${esc(CTX_CONDICION_PL[k] + sx)}; ${resto}, ${n100(b)}.`;
+  } else if (u === "%" && /^(vivienda|hogar)/.test(sujeto)) {   // viviendas y hogares: la condición ya viene en plural
+    f1 = `En <b>${z}</b>, <b>${n100(a)} de cada 100</b> ${esc(sujeto)} ${esc(CTX_CONDICION[k] || nombreActual().toLowerCase())}; ${resto}, ${n100(b)}.`;
+  } else if (u === "hab/ha") {
+    f1 = `En <b>${z}</b> viven <b>${Math.round(a)} personas por hectárea</b>; ${resto}, ${Math.round(b)}.`;
+  } else if (u === "viv/ha") {
+    f1 = `En <b>${z}</b> hay <b>${Math.round(a)} viviendas por hectárea</b>; ${resto}, ${Math.round(b)}.`;
+  } else {
+    f1 = `${esc(nombreActual())}: <b>${esc(fmt(a, u))}</b> en <b>${z}</b>; ${resto}, ${esc(fmt(b, u))}.`;
+  }
+  // 2. El percentil, contado en personas (o viviendas, hogares…)
+  const p = (actual.pctl || {})[ctxZona];
+  if (p == null) return f1;
+  const dens = actual.tipo === "dens" || actual.tipo === "densb";
+  const quien = dens ? "personas" : sujeto, verbo = /^(vivienda|hogar)/.test(quien) ? "están" : "viven";
+  const masAlto = p < 50, cuantos = deCada(masAlto ? 100 - p : p);
+  const zona = dens ? (masAlto ? "zonas más densas" : "zonas menos densas") : u === "%" ? (masAlto ? "zonas con una proporción más alta" : "zonas con una proporción más baja")
+    : (masAlto ? "zonas con un valor más alto" : "zonas con un valor más bajo");
+  const contrasta = typeof r === "number" && ((r > 1 && masAlto) || (r < 1 && !masAlto));
+  // «la mitad de las personas … vive», «casi todas las viviendas … está», «casi todos los hogares …»
+  const masc = /^hogar/.test(quien), art = masc ? "los" : "las";
+  let quienes = `${esc(quien)}`, verboCuantos = verbo, cuantosTxt = cuantos;
+  if (cuantos === "la mitad") { quienes = `de ${art} ${esc(quien)}`; verboCuantos = verbo === "viven" ? "vive" : "está"; }
+  if (cuantos === "casi todas") { cuantosTxt = masc ? "casi todos" : "casi todas"; quienes = `${art} ${esc(quien)}`; }
+  const f2 = `${contrasta ? "Aun así" : "Además"}, <b>${cuantosTxt}</b> ${quienes} de la metrópoli ${verboCuantos} en ${zona} que ${z}.`;
+  return `<span class="f1">${f1}</span><span class="f2">${f2}</span>`;
+}
 function pintarContexto() {
   const sc = sinComparar();
   if (document.body.classList.contains("sin-comparar") !== sc) {
@@ -1205,7 +1278,7 @@ function pintarContexto() {
   const est = ((actual.estimado || {})[ctxZona] || 0) > 0 ? `<span title="${pct(actual.estimado[ctxZona] * 100)} de su población tiene este dato estimado (reparto del faltante de su AGEB)">≈</span>` : "";
   const grande = typeof r === "number"
     ? `<div class="n"><span class="fl-col"><span class="fl">${r > 1.005 ? "▲" : r < .995 ? "▼" : "="}</span><small>veces</small></span><span class="num">${nVeces(r)}</span></div>` +
-      `<div class="t">${fraseCtx(a, b, r)}</div>`
+      `<div class="t">${frasesSimples(a, b, r)}</div>`
     : `<div class="n">—</div><div class="t">${r === "chico" ? `Porcentajes menores a ${CTX_VECES_MIN_PCT} %: unas cuantas viviendas cambian mucho el cociente, no se dan «veces».` : "Sin dato para comparar."}</div>`;
   document.getElementById("ctx-grande").innerHTML = grande +
     `<div class="vs"><div><b>${est}${esc(fmt(a, u))}</b><span>${esc(ctxZona)}</span></div><div><b>${esc(fmt(b, u))}</b><span>${esc(refCorto())}</span></div></div>`;
@@ -1224,7 +1297,7 @@ function pintarEscala(a, b) {
   const q = ag.length ? ag[Math.min(ag.length - 1, Math.floor(CTX_RECORTE * (ag.length - 1)))] : 0;
   const lo = Math.min(0, ...ag.slice(0, 1)), hi = Math.max(q, ...munis.map(m => m[1]), a ?? 0, b ?? 0) * 1.03 || 1;
   const P = 6, X = v => P + (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (W - 2 * P);
-  const T0 = 34, H = CTX_ALTO_HIST, yM = T0 + H + 14, yE = yM + 22;
+  const T0 = 34, H = CTX_ALTO_HIST, yM = T0 + H + 2, yE = T0 + H + 4;   // sin la fila de municipios: el eje va pegado a las barras (panel más bajo)
   ctxX = { X, lo, hi, T0, yE };
   // barras
   const B = CTX_BARRAS_HIST, cnt = new Array(B).fill(0), paso = (hi - lo) / B;
@@ -1635,14 +1708,14 @@ async function aplicar(p) {
   pres.classList.add("fuera");
   const M = await mapaListo(); if (!M) return;
   M.soloMapa(!!p.soloMapa);
-  if (p.mapa === "metro") {
-    if (vistaMapa && vistaMapa !== "inicio" && vistaMapa !== "metro") M.irMetro();
+  if (p.mapa === "metro") {   // mismo encuadre que el botón de la metrópoli (se repite cuando el mapa ya tomó su tamaño final)
     vistaMapa = "metro";
     if (p.indicador) M.indicador(p.indicador);
+    M.irMetro(); setTimeout(() => { if (vistaMapa === "metro") M.irMetro(); }, 1000);
     for (const [k, si] of Object.entries(p.capas || {})) M.capa(k, si);
     return;
   }
-  if (p.mapa === "inicio") { if (vistaMapa && vistaMapa !== "inicio") M.irMetro(); vistaMapa = "inicio"; for (const [k, si] of Object.entries(p.capas || {})) M.capa(k, si); return; }
+  if (p.mapa === "inicio") { M.irMetro(); vistaMapa = "inicio";   // mismo encuadre que el botón de la metrópoli for (const [k, si] of Object.entries(p.capas || {})) M.capa(k, si); return; }
   if (p.mapa === "topo" && vistaMapa !== "topo") {
     const desdeInicio = M.sinTema();
     M.irTopo(); vistaMapa = "topo";
