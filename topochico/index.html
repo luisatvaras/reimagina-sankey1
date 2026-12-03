@@ -139,8 +139,9 @@ select { width: 100%; font: 500 14px var(--font); border: 1px solid #000; backgr
   --sintesis-tam: 16px;
   --frases-tam: 18px;                          /* las dos frases simples bajo el número */
   --ind-tam: 27px;                             /* nombre del indicador en el panel de insights */
-  --veces-tam: 138px;                          /* número de «veces» (antes 46 px: el triple) */                        /* texto de síntesis de la tarjeta («En Análisis, el 20 % …») */
-  --insights-aire: 18px;                       /* separación del panel de insights con los bordes del mapa */
+  --veces-tam: 126px;                          /* número de «veces», igual en todos los mapas: el más grande que cabe en los 61 indicadores × 3 zonas (2-dic) */                        /* texto de síntesis de la tarjeta («En Análisis, el 20 % …») */
+  --insights-aire-abajo: 14px;                /* aire bajo el panel de insights (menor, para que quepan los indicadores largos) */
+  --insights-aire: 36px;                       /* separación del panel de insights con los bordes del mapa: la misma que la simbología con el panel izquierdo (2-dic) */
   --sombra-insights: 7px 7px 0 var(--ink);     /* sombra del panel de insights (más que la de las tarjetas: 5 px) */
 }
 html, body { color: var(--ink); background: var(--canvas); }
@@ -342,7 +343,7 @@ body.sin-hov aside.ctx .hov { display: none !important; }
 /* Solo el mapa (lo usa la presentación): sin panel de insights ni panel de abajo */
 body.solo-mapa aside.ctx, body.solo-mapa .abajo { display: none !important; }
 aside.ctx #ctx-pctl { display: none !important; }   /* el percentil va en la segunda frase de la tarjeta */
-aside.ctx .grande .t { font-size: var(--frases-tam); line-height: 1.28; display: flex; flex-direction: column; gap: 9px; }
+aside.ctx .grande .t { font-size: var(--frases-tam); line-height: 1.22; display: flex; flex-direction: column; gap: 7px; }
 aside.ctx .grande .t .f2 { color: var(--ink); }
 .ctx-ref-fija { font-family: var(--mono); font-size: 11px; letter-spacing: .04em; color: var(--muted); margin-top: 10px; }
 @media (max-width: 1000px) {
@@ -1281,7 +1282,7 @@ function pintarContexto() {
       `<div class="t">${frasesSimples(a, b, r)}</div>`
     : `<div class="n">—</div><div class="t">${r === "chico" ? `Porcentajes menores a ${CTX_VECES_MIN_PCT} %: unas cuantas viviendas cambian mucho el cociente, no se dan «veces».` : "Sin dato para comparar."}</div>`;
   document.getElementById("ctx-grande").innerHTML = grande +
-    `<div class="vs"><div><b>${est}${esc(fmt(a, u))}</b><span>${esc(ctxZona)}</span></div><div><b>${esc(fmt(b, u))}</b><span>${esc(refCorto())}</span></div></div>`;
+    `<div class="vs"><div><b>${est}${esc(fmt(a, u))}</b><span>${esc(ctxZona)}</span></div><div><b>${esc(fmt(b, u))}</b><span>${esc(refCorto() === "Resto del área metropolitana" ? "Resto de la metrópoli" : refCorto())}</span></div></div>`;   // en un renglón, como en las frases
   document.getElementById("ctx-ref-fija").textContent = `contra ${refLargo()}`;
   const p = (actual.pctl || {})[ctxZona];
   document.getElementById("ctx-pctl").innerHTML = p == null ? "" :
@@ -1575,8 +1576,9 @@ function escalar() {
 }
 function ajustarInsights() {
   const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k")) || 1;
-  const h = document.getElementById("map").getBoundingClientRect().height, aire = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--insights-aire")) * k;
-  document.documentElement.style.setProperty("--ctx-max", Math.max(200, (h - 2 * aire) / k) + "px");
+  const cs = getComputedStyle(document.documentElement), h = document.getElementById("map").getBoundingClientRect().height;
+  const aire = (parseFloat(cs.getPropertyValue("--insights-aire")) + parseFloat(cs.getPropertyValue("--insights-aire-abajo"))) * k;
+  document.documentElement.style.setProperty("--ctx-max", Math.max(200, (h - aire) / k) + "px");
 }
 escalar();
 addEventListener("resize", () => { escalar(); map.resize(); ajustarVeces(); });
@@ -1711,7 +1713,10 @@ async function aplicar(p) {
   if (p.mapa === "metro") {   // mismo encuadre que el botón de la metrópoli (se repite cuando el mapa ya tomó su tamaño final)
     vistaMapa = "metro";
     if (p.indicador) M.indicador(p.indicador);
-    M.irMetro(); setTimeout(() => { if (vistaMapa === "metro") M.irMetro(); }, 1000);
+    if (camInicio) {   // misma cámara que la vista con satélite: el mapa no se mueve (se anula el reencuadre del primer tema)
+      const mapa = M.mapa(), fijar = () => { if (vistaMapa === "metro") { mapa.stop(); mapa.jumpTo(camInicio); } };
+      fijar(); requestAnimationFrame(() => requestAnimationFrame(fijar)); setTimeout(fijar, 60); setTimeout(fijar, 1000);
+    } else { M.irMetro(); setTimeout(() => { if (vistaMapa === "metro") M.irMetro(); }, 1000); }
     for (const [k, si] of Object.entries(p.capas || {})) M.capa(k, si);
     return;
   }
@@ -1726,7 +1731,13 @@ async function aplicar(p) {
   if (p.zona) M.zona(p.zona);
   for (const [k, si] of Object.entries(p.capas || {})) M.capa(k, si);
 }
-function ir(d) { const j = Math.max(0, Math.min(PASOS.length - 1, i + d)); if (j === i) return; i = j; aplicar(PASOS[i]); }
+// al salir de la vista inicial se guarda su cámara: la vista metropolitana con densidad usa exactamente la misma
+let camInicio = null;
+function guardarCamara() {
+  const m = window.reimaginaMapa && window.reimaginaMapa.mapa && window.reimaginaMapa.mapa();
+  if (m && vistaMapa === "inicio") camInicio = { center: m.getCenter(), zoom: m.getZoom(), bearing: m.getBearing(), pitch: m.getPitch() };
+}
+function ir(d) { const j = Math.max(0, Math.min(PASOS.length - 1, i + d)); if (j === i) return; guardarCamara(); i = j; aplicar(PASOS[i]); }
 addEventListener("keydown", e => {
   if (e.target.closest && e.target.closest("input, select, textarea")) return;
   const adelante = ["ArrowRight", "PageDown", " ", "Enter"].includes(e.key), atras = ["ArrowLeft", "PageUp", "Backspace"].includes(e.key);
