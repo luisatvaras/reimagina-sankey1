@@ -1715,7 +1715,8 @@ async function aplicar(p) {
     for (const [k, si] of Object.entries(p.capas || {})) M.capa(k, si);
     return;
   }
-  if (p.mapa === "inicio") { M.irMetro(); vistaMapa = "inicio";   // mismo encuadre que el botón de la metrópoli for (const [k, si] of Object.entries(p.capas || {})) M.capa(k, si); return; }
+  // inicio: mismo encuadre que el botón de la metrópoli
+  if (p.mapa === "inicio") { M.irMetro(); vistaMapa = "inicio"; for (const [k, si] of Object.entries(p.capas || {})) M.capa(k, si); return; }
   if (p.mapa === "topo" && vistaMapa !== "topo") {
     const desdeInicio = M.sinTema();
     M.irTopo(); vistaMapa = "topo";
